@@ -662,6 +662,11 @@ EggFetchResult EggAutonomous::talk_to_lady_to_fetch_egg(
     BlackDialogBoxWatcher2 black_dialog;
 
     size_t seen_overworld = 0;
+    //  [Mod] In a normal fetch the lady's choice arrow is detected directly
+    //  and no plain white dialog needs to be confirmed. If several white
+    //  dialogs are confirmed in a row, the conversation went off-track (e.g.
+    //  into "take back a Pokémon", which once sent the Ditto to the boxes).
+    size_t seen_white_dialog = 0;
     bool egg_status_known = false;
     bool found_egg = false;
 
@@ -716,7 +721,16 @@ EggFetchResult EggAutonomous::talk_to_lady_to_fetch_egg(
             continue;
         case 3: // white_dialog
             env.log("Detected dialog box...", COLOR_BLUE);
-            pbf_press_button(context, BUTTON_A, 160ms, 40ms);
+            seen_white_dialog++;
+            if (seen_white_dialog > 2){
+                env.log("[Mod] Too many dialog boxes while talking to the lady. Leaving the conversation with B.", COLOR_ORANGE);
+                egg_status_known = true;    //  break the loop. then mash B
+                found_egg = false;
+                continue;
+            }
+            //  [Mod] Wait a little longer so the choice arrow can be detected
+            //  before another A is pressed.
+            pbf_press_button(context, BUTTON_A, 160ms, 500ms);
             continue;            
         case 4: // no_egg_arrow_detector
             env.log("No egg");

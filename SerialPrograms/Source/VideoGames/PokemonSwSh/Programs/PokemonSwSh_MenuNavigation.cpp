@@ -116,6 +116,11 @@ void menus_to_mainmenu(VideoStream& stream, ProControllerContext& context){
 }
 void menus_to_boxsystem(VideoStream& stream, ProControllerContext& context){
     WallClock deadline = current_time() + std::chrono::minutes(2);
+    //  [Mod] Count how often in a row the party menu is seen without reaching
+    //  the box system. If R does not open the boxes, a sub-menu (e.g. the
+    //  "Bericht / Pokémon bewegen / ..." menu) is probably open on top of the
+    //  party menu. Pressing B closes it.
+    int party_menu_streak = 0;
     do{
         YCommIconWatcher overworld;
         MainMenuWatcher main_menu;
@@ -141,11 +146,23 @@ void menus_to_boxsystem(VideoStream& stream, ProControllerContext& context){
             continue;
         case 1:
             stream.log("Detected Main Menu...", COLOR_BLUE);
+            party_menu_streak = 0;
             navigate_to_menu_app(stream, context, POKEMON_APP_INDEX);
-            pbf_press_button(context, BUTTON_A, 160ms, 40ms);
+            //  [Mod] Give the game (and a slow capture pipeline) more time to
+            //  leave the main menu before we look again. Otherwise a stale
+            //  frame of the main menu causes a second A press that opens the
+            //  sub-menu of the first party member.
+            pbf_press_button(context, BUTTON_A, 160ms, 1500ms);
             continue;
         case 2:
             stream.log("Detected Party Menu...", COLOR_BLUE);
+            party_menu_streak++;
+            if (party_menu_streak >= 3){
+                stream.log("[Mod] Party menu does not react to R. Pressing B to close a possible sub-menu.", COLOR_ORANGE);
+                pbf_press_button(context, BUTTON_B, 160ms, 1000ms);
+                party_menu_streak = 0;
+                continue;
+            }
             pbf_press_button(context, BUTTON_R, 160ms, 40ms);
             continue;
         case 3:
