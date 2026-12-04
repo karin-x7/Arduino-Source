@@ -165,11 +165,18 @@ bool MainMenuDetector::move_cursor(
         moves++;
 
         //  Wrong side.
+        //  [Mod] On a slow capture pipeline the next snapshot can still show
+        //  the old cursor position. With a short delay this leads to extra
+        //  presses and the cursor oscillates around the target until the
+        //  20-move limit is hit. Wait longer after each single step so the
+        //  screen has caught up before it is read again.
+        const std::chrono::milliseconds step_delay = fast ? 80ms : 600ms;
+
         if (current.first != side){
             if (current.first == MenuSide::LEFT){
-                pbf_press_dpad(context, DPAD_RIGHT, 160ms, 80ms);
+                pbf_press_dpad(context, DPAD_RIGHT, 160ms, step_delay);
             }else{
-                pbf_press_dpad(context, DPAD_LEFT, 160ms, 80ms);
+                pbf_press_dpad(context, DPAD_LEFT, 160ms, step_delay);
             }
             continue;
         }
@@ -187,7 +194,7 @@ bool MainMenuDetector::move_cursor(
                     pbf_press_dpad(context, DPAD_UP, 80ms, 80ms);
                 }
             }
-            pbf_press_dpad(context, DPAD_UP, 160ms, 80ms);
+            pbf_press_dpad(context, DPAD_UP, 160ms, step_delay);
         }else{
             if (fast){
                 diff = rows - diff;
@@ -195,7 +202,7 @@ bool MainMenuDetector::move_cursor(
                     pbf_press_dpad(context, DPAD_DOWN, 80ms, 80ms);
                 }
             }
-            pbf_press_dpad(context, DPAD_DOWN, 160ms, 80ms);
+            pbf_press_dpad(context, DPAD_DOWN, 160ms, step_delay);
         }
     }
 }
